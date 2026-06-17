@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nepal Personal Finance Tracker — Pankaj Pathak</title>
+<meta name="description" content="Personal finance tracker for Nepal with FY 2083/84 tax slabs, NPR currency, and Nepali fiscal months. Built by Pankaj Pathak.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red:    #C0392B;
+    --red-lt: #FDECEA;
+    --blue:   #1A4FAD;
+    --blue-lt:#EBF0FB;
+    --green:  #1E7B4B;
+    --green-lt:#E6F4ED;
+    --gold:   #B8860B;
+    --gold-lt:#FDF6DC;
+    --ink:    #111827;
+    --ink2:   #374151;
+    --ink3:   #6B7280;
+    --line:   #E5E7EB;
+    --bg:     #F9FAFB;
+    --card:   #FFFFFF;
+    --mono:   'JetBrains Mono', monospace;
+    --sans:   'Inter', sans-serif;
+    --r:      10px;
+    --r-sm:   6px;
+    --shadow: 0 1px 4px rgba(0,0,0,.07), 0 0 0 1px rgba(0,0,0,.05);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 15px; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--red);
+    color: #fff;
+    padding: 0 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 58px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(192,57,43,.3);
+  }
+  .header-brand { display: flex; align-items: center; gap: 10px; }
+  .header-flag {
+    width: 24px; height: 28px;
+    display: flex; flex-direction: column; gap: 0;
+  }
+  .flag-top { width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-bottom: 18px solid #fff; }
+  .flag-btm { width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-bottom: 14px solid #fff; margin-top: -4px; }
+  .header-title { font-size: 16px; font-weight: 600; letter-spacing: .01em; }
+  .header-subtitle { font-size: 11px; opacity: .75; margin-top: -2px; }
+  .header-fy {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 20px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+
+  /* ── LAYOUT ── */
+  .app { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 4px;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+    box-shadow: var(--shadow);
+  }
+  .tab {
+    flex: 1;
+    min-width: 90px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    border: none;
+    background: transparent;
+    color: var(--ink3);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .tab:hover { background: var(--bg); color: var(--ink); }
+  .tab.active { background: var(--red); color: #fff; }
+
+  /* ── PANEL ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink3);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  /* ── GRID ── */
+  .g2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+  .g3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+  .g4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .75rem; }
+
+  /* ── METRICS ── */
+  .metric {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    padding: .9rem 1rem;
+  }
+  .metric-label { font-size: 11px; color: var(--ink3); margin-bottom: 4px; font-weight: 500; }
+  .metric-value { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--ink); line-height: 1.2; }
+  .metric-sub { font-size: 11px; color: var(--ink3); margin-top: 3px; }
+  .metric.green .metric-value { color: var(--green); }
+  .metric.red .metric-value { color: var(--red); }
+  .metric.blue .metric-value { color: var(--blue); }
+
+  /* ── FORMS ── */
+  .field { margin-bottom: .9rem; }
+  .field:last-child { margin-bottom: 0; }
+  label { font-size: 12px; font-weight: 500; color: var(--ink2); display: block; margin-bottom: 4px; }
+  input, select {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: var(--sans);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--card);
+    color: var(--ink);
+    transition: border-color .15s, box-shadow .15s;
+    appearance: none;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(192,57,43,.1);
+  }
+  .row-fields { display: grid; grid-template-columns: 1fr 130px; gap: .75rem; align-items: end; }
+  .row-fields3 { display: grid; grid-template-columns: 1fr 130px 120px; gap: .75rem; align-items: end; }
+  @media(max-width: 520px) {
+    .row-fields, .row-fields3 { grid-template-columns: 1fr; }
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px;
+    font-size: 13px; font-weight: 500; font-family: var(--sans);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn-primary { background: var(--red); color: #fff; border-color: var(--red); }
+  .btn-primary:hover { background: #a93226; border-color: #a93226; }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--ink3); }
+  .btn-ghost:hover { background: var(--bg); color: var(--ink); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-danger { color: var(--red); border-color: #FECACA; }
+  .btn-danger:hover { background: var(--red-lt); }
+  .btn-group { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+
+  /* ── ALERTS ── */
+  .alert {
+    border-radius: var(--r-sm);
+    padding: .75rem 1rem;
+    font-size: 13px;
+    margin-bottom: 1rem;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .alert-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+  .alert-blue { background: var(--blue-lt); color: var(--blue); border: 1px solid #BFDBFE; }
+  .alert-green { background: var(--green-lt); color: var(--green); border: 1px solid #A7F3D0; }
+  .alert-gold { background: var(--gold-lt); color: var(--gold); border: 1px solid #FDE68A; }
+  .alert-red { background: var(--red-lt); color: var(--red); border: 1px solid #FECACA; }
+
+  /* ── DIVIDER ── */
+  hr { border: none; border-top: 1px solid var(--line); margin: 1rem 0; }
+
+  /* ── TABLES ── */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { text-align: left; padding: 7px 10px; font-size: 11px; font-weight: 600; color: var(--ink3); text-transform: uppercase; letter-spacing: .05em; border-bottom: 2px solid var(--line); }
+  .tbl td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: var(--bg); }
+  .tbl .amt { font-family: var(--mono); text-align: right; }
+  .tbl .rate { font-family: var(--mono); color: var(--blue); }
+  .tbl-wrap { overflow-x: auto; }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-needs   { background: #FEE2E2; color: #B91C1C; }
+  .badge-wants   { background: #FEF3C7; color: #92400E; }
+  .badge-savings { background: #D1FAE5; color: #065F46; }
+  .badge-invest  { background: #DBEAFE; color: #1E40AF; }
+  .badge-other   { background: var(--line); color: var(--ink3); }
+  .badge-active  { background: var(--blue-lt); color: var(--blue); font-size: 10px; }
+
+  /* ── PROGRESS BARS ── */
+  .progress-row { margin-bottom: .9rem; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+  .progress-label span:last-child { font-family: var(--mono); font-size: 12px; color: var(--ink3); }
+  .progress-track { height: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
+  .fill-needs    { background: var(--red); }
+  .fill-wants    { background: #F59E0B; }
+  .fill-savings  { background: var(--green); }
+  .fill-invest   { background: var(--blue); }
+  .fill-other    { background: var(--ink3); }
+
+  /* ── EXPENSE ROW ── */
+  .exp-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .exp-row:last-of-type { border-bottom: none; }
+  .exp-desc { flex: 1; color: var(--ink2); }
+  .exp-month { font-size: 11px; color: var(--ink3); }
+  .exp-amt { font-family: var(--mono); font-weight: 500; min-width: 90px; text-align: right; }
+
+  /* ── SCORE ── */
+  .score-wrap { display: flex; align-items: center; gap: 1.5rem; }
+  .score-circle {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 28px; font-weight: 600;
+    flex-shrink: 0;
+    border: 3px solid var(--line);
+  }
+  .score-circle.good  { border-color: var(--green); color: var(--green); background: var(--green-lt); }
+  .score-circle.fair  { border-color: #F59E0B;      color: #92400E;      background: #FEF3C7; }
+  .score-circle.poor  { border-color: var(--red);   color: var(--red);   background: var(--red-lt); }
+  .score-detail { font-size: 13px; color: var(--ink3); line-height: 1.8; }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--ink3);
+    font-size: 13px;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: .5rem; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink3);
+    padding: 1.5rem 1rem;
+    border-top: 1px solid var(--line);
+    margin-top: 2rem;
+  }
+  footer strong { color: var(--red); }
+
+  /* ── SLAB HIGHLIGHT ── */
+  .slab-active-row td { background: var(--blue-lt); }
+  .slab-active-row td:first-child { border-left: 3px solid var(--blue); }
+
+  /* ── SCROLL BAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+  @media(max-width: 600px) {
+    header { padding: 0 1rem; }
+    .app { padding: 1rem .75rem 4rem; }
+    .tab { min-width: 70px; font-size: 12px; padding: 7px 8px; }
+    .metric-value { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <div style="font-size:22px">🇳🇵</div>
+    <div>
+      <div class="header-title">Nepal Finance Tracker</div>
+      <div class="header-subtitle">by Pankaj Pathak</div>
+    </div>
+  </div>
+  <div class="header-fy">FY 2083/84 · NPR ₨</div>
+</header>
+
+<div class="app">
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('salary',this)">💰 Salary &amp; Tax</button>
+    <button class="tab" onclick="switchTab('expenses',this)">🧾 Expenses</button>
+    <button class="tab" onclick="switchTab('dashboard',this)">📊 Dashboard</button>
+    <button class="tab" onclick="switchTab('history',this)">📅 History</button>
+    <button class="tab" onclick="switchTab('slabs',this)">📋 Tax Slabs</button>
+  </div>
+
+  <!-- ══════════════ SALARY & TAX ══════════════ -->
+  <div class="panel active" id="panel-salary">
+
+    <div class="alert alert-blue">
+      <span class="alert-icon">ℹ️</span>
+      <div><strong>FY 2083/84 tax slabs</strong> — Tax-free threshold: ₨10 lakh (1%), then 10%, 20%, 27%, 29%. Top rate reduced from 39% to 29%. Effective Shrawan 1, 2083 (mid-July 2026), pending Finance Act passage.</div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Employment</div>
+        <div class="field">
+          <label>Monthly basic salary (₨)</label>
+          <input type="number" id="basicSalary" placeholder="e.g. 80,000" oninput="calcTax()">
+        </div>
+        <div class="field">
+          <label>Monthly allowances / bonus (₨)</label>
+          <input type="number" id="bonusMo" placeholder="0" value="0" oninput="calcTax()">
+        </div>
+        <div class="field">
+          <label>SSF contributor? (waives 1% SST on first slab)</label>
+          <select id="ssfYN" onchange="calcTax()">
+            <option value="no">No — 1% SST applies</option>
+            <option value="yes">Yes — SST waived</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Female employee? (10% tax rebate)</label>
+          <select id="femaleYN" onchange="calcTax()">
+            <option value="no">No</option>
+            <option value="yes">Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Annual deductions</div>
+        <div class="field">
+          <label>SSF contribution — annual (₨)</label>
+          <input type="number" id="ssfAmt" placeholder="0" value="0" oninput="calcTax()">
+        </div>
+        <div class="field">
+          <label>EPF contribution — annual (₨)</label>
+          <input type="number" id="epfAmt" placeholder="0" value="0" oninput="calcTax()">
+        </div>
+        <div class="field">
+          <label>CIT contribution — annual (₨)</label>
+          <input type="number" id="citAmt" placeholder="0" value="0" oninput="calcTax()">
+        </div>
+        <div class="field">
+          <label>Life insurance premium — annual (₨, max ₨40,000)</label>
+          <input type="number" id="lifeIns" placeholder="0" value="0" oninput="calcTax()">
+        </div>
+        <div class="field">
+          <label>Health insurance premium — annual (₨, max ₨20,000)</label>
+          <input type="number" id="healthIns" placeholder="0" value="0" oninput="calcTax()">
+        </div>
+      </div>
+    </div>
+
+    <div id="taxResult" style="display:none">
+      <div class="card">
+        <div class="card-title">Monthly payslip</div>
+        <div class="g3" style="margin-bottom:1rem">
+          <div class="metric blue">
+            <div class="metric-label">Gross monthly</div>
+            <div class="metric-value" id="r-gross">₨ 0</div>
+          </div>
+          <div class="metric red">
+            <div class="metric-label">Tax deducted (TDS)</div>
+            <div class="metric-value" id="r-tds">₨ 0</div>
+            <div class="metric-sub" id="r-eff">–% effective</div>
+          </div>
+          <div class="metric green">
+            <div class="metric-label">Net take-home</div>
+            <div class="metric-value" id="r-net">₨ 0</div>
+          </div>
+        </div>
+
+        <hr>
+        <div style="font-size:12px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.75rem">Annual summary</div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <tbody>
+              <tr><td>Gross annual income</td><td class="amt" id="r-ann-gross">—</td></tr>
+              <tr><td>Total deductions applied</td><td class="amt" style="color:var(--green)" id="r-deductions">—</td></tr>
+              <tr><td>Net assessable income</td><td class="amt" id="r-assessable">—</td></tr>
+              <tr><td>Annual income tax</td><td class="amt" style="color:var(--red);font-weight:600" id="r-ann-tax">—</td></tr>
+              <tr><td>Effective tax rate</td><td class="amt" id="r-eff-rate">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <hr>
+        <div style="font-size:12px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.75rem">Slab-wise breakdown</div>
+        <div class="tbl-wrap">
+          <table class="tbl" id="slabBreakdown">
+            <thead><tr><th>Slab</th><th>Taxable amount</th><th>Rate</th><th>Tax</th></tr></thead>
+            <tbody id="slabRows"></tbody>
+          </table>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="saveMonth()">💾 Save this month</button>
+          <button class="btn" onclick="switchTab('expenses', document.querySelectorAll(\'.tab\')[1])">Go to expenses →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="noSalary" class="empty">
+      <div class="empty-icon">💼</div>
+      Enter your monthly salary above to see your tax calculation
+    </div>
+
+  </div>
+
+  <!-- ══════════════ EXPENSES ══════════════ -->
+  <div class="panel" id="panel-expenses">
+
+    <div class="card">
+      <div class="card-title">Add expense</div>
+      <div class="row-fields3">
+        <div class="field" style="margin:0">
+          <label>Description</label>
+          <input type="text" id="expDesc" placeholder="e.g. Rent, Grocery, Internet, Dashain shopping…">
+        </div>
+        <div class="field" style="margin:0">
+          <label>Amount (₨)</label>
+          <input type="number" id="expAmt" placeholder="0">
+        </div>
+        <div class="field" style="margin:0">
+          <label>Nepali month</label>
+          <select id="expMonth">
+            <option>Shrawan</option><option>Bhadra</option><option>Ashwin</option>
+            <option>Kartik</option><option>Mangsir</option><option>Poush</option>
+            <option>Magh</option><option>Falgun</option><option>Chaitra</option>
+            <option>Baisakh</option><option>Jestha</option><option>Ashadh</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-top:.75rem">
+        <label>Category</label>
+        <select id="expCat">
+          <option value="needs">🔴 Needs — Rent, Food, Utilities, Transport, School</option>
+          <option value="wants">🟡 Wants — Dining out, Entertainment, Shopping</option>
+          <option value="savings">🟢 Savings — Bank, Emergency fund</option>
+          <option value="invest">🔵 Investment — Stocks, EPF, CIT, Mutual funds</option>
+          <option value="other">⚫ Other</option>
+        </select>
+      </div>
+      <div class="btn-group" style="margin-top:.75rem">
+        <button class="btn btn-primary" onclick="addExpense()">+ Add expense</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:1rem">
+        <div class="card-title" style="margin:0">Expenses</div>
+        <select onchange="filterMonth(this.value)" id="filterSel" style="width:auto;font-size:13px;padding:5px 10px">
+          <option value="all">All months</option>
+          <option>Shrawan</option><option>Bhadra</option><option>Ashwin</option>
+          <option>Kartik</option><option>Mangsir</option><option>Poush</option>
+          <option>Magh</option><option>Falgun</option><option>Chaitra</option>
+          <option>Baisakh</option><option>Jestha</option><option>Ashadh</option>
+        </select>
+      </div>
+      <div id="expList"></div>
+      <div id="expCatSummary"></div>
+    </div>
+
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <button class="btn btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="btn btn-sm btn-danger" onclick="clearExpenses()">🗑 Clear expenses</button>
+    </div>
+  </div>
+
+  <!-- ══════════════ DASHBOARD ══════════════ -->
+  <div class="panel" id="panel-dashboard">
+
+    <div class="g3" style="margin-bottom:1rem">
+      <div class="metric blue">
+        <div class="metric-label">Monthly take-home</div>
+        <div class="metric-value" id="d-income">₨ —</div>
+        <div class="metric-sub">After tax</div>
+      </div>
+      <div class="metric red">
+        <div class="metric-label">Total expenses</div>
+        <div class="metric-value" id="d-expenses">₨ —</div>
+        <div class="metric-sub" id="d-period">—</div>
+      </div>
+      <div class="metric" id="d-surplus-card">
+        <div class="metric-label">Net surplus</div>
+        <div class="metric-value" id="d-surplus">₨ —</div>
+        <div class="metric-sub">Income − expenses</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Financial health score</div>
+      <div class="score-wrap" id="scoreWrap">
+        <div class="score-circle" id="scoreCircle">—</div>
+        <div>
+          <div id="scoreTitle" style="font-weight:600;margin-bottom:.25rem">—</div>
+          <div class="score-detail" id="scoreDetail">Enter salary and expenses to see your score.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">50/30/20 budget check</div>
+      <div id="budgetBars">
+        <div class="progress-row">
+          <div class="progress-label"><span>🔴 Needs (target ≤ 50%)</span><span id="p-needs">–</span></div>
+          <div class="progress-track"><div class="progress-fill fill-needs" id="b-needs" style="width:0%"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label"><span>🟡 Wants (target ≤ 30%)</span><span id="p-wants">–</span></div>
+          <div class="progress-track"><div class="progress-fill fill-wants" id="b-wants" style="width:0%"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label"><span>🟢 Savings (target ≥ 20%)</span><span id="p-savings">–</span></div>
+          <div class="progress-track"><div class="progress-fill fill-savings" id="b-savings" style="width:0%"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label"><span>🔵 Investment</span><span id="p-invest">–</span></div>
+          <div class="progress-track"><div class="progress-fill fill-invest" id="b-invest" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Nepal-specific insights</div>
+      <div id="nepInsights" style="font-size:13px;color:var(--ink3)">
+        Add your salary and expenses to get personalised insights.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ HISTORY ══════════════ -->
+  <div class="panel" id="panel-history">
+    <div class="card">
+      <div class="card-title">Month-by-month · FY 2083/84</div>
+      <div id="historyContent">
+        <div class="empty">
+          <div class="empty-icon">📅</div>
+          Save months from the Salary &amp; Tax tab to build your history.
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <button class="btn btn-sm" onclick="exportHistoryCSV()">⬇ Export history CSV</button>
+      <button class="btn btn-sm btn-danger" onclick="clearHistory()">🗑 Clear history</button>
+    </div>
+  </div>
+
+  <!-- ══════════════ TAX SLABS ══════════════ -->
+  <div class="panel" id="panel-slabs">
+
+    <div class="alert alert-blue">
+      <span class="alert-icon">📣</span>
+      <div>
+        <strong>FY 2083/84 (2026/27) — Proposed by Finance Minister Dr. Swarnim Wagle</strong> in the Budget Speech, Jestha 15, 2083. Key changes: tax-free threshold doubled from ₨5 lakh → ₨10 lakh; top marginal rate cut from 39% → 29%. Effective Shrawan 1, 2083 (mid-July 2026).
+      </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">FY 2083/84 — Income Tax Slabs (All taxpayers)</div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Taxable income slab</th><th>Rate</th><th>Tax on this slab</th></tr></thead>
+            <tbody>
+              <tr><td>First ₨ 10,00,000</td><td class="rate">1%*</td><td class="amt">₨ 10,000</td></tr>
+              <tr><td>Next ₨ 5,00,000 &nbsp;(₨10L → ₨15L)</td><td class="rate">10%</td><td class="amt">₨ 50,000</td></tr>
+              <tr><td>Next ₨ 10,00,000 (₨15L → ₨25L)</td><td class="rate">20%</td><td class="amt">₨ 2,00,000</td></tr>
+              <tr><td>Next ₨ 15,00,000 (₨25L → ₨40L)</td><td class="rate">27%</td><td class="amt">₨ 4,05,000</td></tr>
+              <tr><td>Remaining above ₨ 40,00,000</td><td class="rate">29%</td><td class="amt">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:11px;color:var(--ink3);margin-top:.75rem">
+          *1% SST (Social Security Tax) on first slab — waived for SSF contributors<br>
+          **29% applies to income above ₨40 lakh
+        </div>
+      </div>
+
+    <div class="card">
+      <div class="card-title">Deductions available</div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Deduction type</th><th>Annual limit</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>SSF + EPF + CIT (combined)</td><td>Min of: actual, 1/3 of income, or ₨5,00,000</td><td>SSF also removes 1% SST</td></tr>
+            <tr><td>Life insurance premium</td><td>Max ₨ 40,000</td><td>—</td></tr>
+            <tr><td>Health insurance premium</td><td>Max ₨ 20,000</td><td>—</td></tr>
+            <tr><td>Female remuneration tax credit</td><td>10% rebate on final tax</td><td>For female employees only</td></tr>
+            <tr><td>Remote area allowance</td><td>Up to ₨ 50,000</td><td>Where applicable</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="alert alert-gold">
+      <span class="alert-icon">⚠️</span>
+      <div>These are proposed rates from the Budget Speech and are subject to amendment upon Finance Act passage. Always verify with IRD (<a href="https://ird.gov.np" target="_blank" style="color:inherit">ird.gov.np</a>) or a qualified CA before filing your tax return.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Compare FY 2082/83 vs 2083/84</div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Item</th><th>FY 2082/83 (old)</th><th>FY 2083/84 (new)</th></tr></thead>
+          <tbody>
+            <tr><td>Tax-free threshold</td><td>₨ 5,00,000</td><td style="color:var(--green);font-weight:600">₨ 10,00,000 ↑</td></tr>
+            <tr><td>Top marginal rate</td><td>39%</td><td style="color:var(--green);font-weight:600">29% ↓</td></tr>
+            <tr><td>Number of slabs</td><td>5</td><td>5</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Nepal Personal Finance Tracker · Built by <strong>Pankaj Pathak</strong> · FY 2083/84 · Data stored locally on your device only 🔒
+</footer>
+
+<script>
+// ── STATE ──────────────────────────────────
+let expenses = JSON.parse(localStorage.getItem('pp_expenses') || '[]');
+let history  = JSON.parse(localStorage.getItem('pp_history')  || '[]');
+let filter   = 'all';
+let lastTax  = null;
+
+// ── UTILS ──────────────────────────────────
+function fmt(n){ return '₨ ' + Math.round(n).toLocaleString('en-IN'); }
+function fmtN(n){ return '₨ ' + Math.round(n).toLocaleString('en-IN'); }
+function fmtPct(n){ return n.toFixed(1) + '%'; }
+function save(){
+  localStorage.setItem('pp_expenses', JSON.stringify(expenses));
+  localStorage.setItem('pp_history',  JSON.stringify(history));
+}
+
+// ── TABS ───────────────────────────────────
+function switchTab(name, btn){
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+  if(name === 'dashboard') renderDashboard();
+  if(name === 'history')   renderHistory();
+  if(name === 'expenses')  renderExpenses();
+}
+
+// ── TAX CALCULATION ────────────────────────
+function getSlabs(){
+  return [
+    { limit: 1000000, rate: 0.01, label: 'First ₨10,00,000' },
+    { limit: 1500000, rate: 0.10, label: 'Next ₨5,00,000' },
+    { limit: 2500000, rate: 0.20, label: 'Next ₨10,00,000' },
+    { limit: 4000000, rate: 0.27, label: 'Next ₨15,00,000' },
+    { limit: Infinity, rate: 0.29, label: 'Above ₨40,00,000' },
+  ];
+}
+
+function calcTax(){
+  const basic   = parseFloat(document.getElementById('basicSalary').value) || 0;
+  if(!basic){
+    document.getElementById('taxResult').style.display = 'none';
+    document.getElementById('noSalary').style.display  = 'block';
+    lastTax = null; return;
+  }
+  document.getElementById('noSalary').style.display  = 'none';
+  document.getElementById('taxResult').style.display = 'block';
+
+  const bonus    = parseFloat(document.getElementById('bonusMo').value)   || 0;
+  const ssfYN    = document.getElementById('ssfYN').value === 'yes';
+  const female   = document.getElementById('femaleYN').value === 'yes';
+
+  const ssfAmt   = parseFloat(document.getElementById('ssfAmt').value)    || 0;
+  const epfAmt   = parseFloat(document.getElementById('epfAmt').value)    || 0;
+  const citAmt   = parseFloat(document.getElementById('citAmt').value)    || 0;
+  const lifeIns  = Math.min(parseFloat(document.getElementById('lifeIns').value) || 0, 40000);
+  const healthIns= Math.min(parseFloat(document.getElementById('healthIns').value)|| 0, 20000);
+
+  const grossMo  = basic + bonus;
+  const grossAnn = grossMo * 12;
+
+  const retRaw   = ssfAmt + epfAmt + citAmt;
+  const retCap   = Math.min(retRaw, grossAnn / 3, 500000);
+  const totalDed = retCap + lifeIns + healthIns;
+  const assessable = Math.max(0, grossAnn - totalDed);
+
+  const slabs  = getSlabs();
+  let prev = 0, annTax = 0;
+  const breakdown = [];
+
+  for(const s of slabs){
+    if(assessable <= prev) break;
+    const chunk = Math.min(assessable, s.limit) - prev;
+    let rate = s.rate;
+    const waived = s.rate === 0.01 && ssfYN;
+    if(waived) rate = 0;
+    const tax = chunk * rate;
+    if(chunk > 0) breakdown.push({ label: s.label, chunk, nomRate: s.rate, rate, tax, waived });
+    annTax += tax;
+    prev = s.limit;
+  }
+
+  if(female) annTax *= 0.90;
+
+  const moTax  = annTax / 12;
+  const netMo  = grossMo - moTax;
+  const effRate= grossAnn > 0 ? (annTax / grossAnn * 100) : 0;
+
+  lastTax = { grossMo, moTax, netMo, grossAnn, totalDed, assessable, annTax, effRate };
+
+  // DOM updates
+  document.getElementById('r-gross').textContent = fmtN(grossMo);
+  document.getElementById('r-tds').textContent   = fmtN(moTax);
+  document.getElementById('r-eff').textContent   = fmtPct(effRate) + ' effective rate';
+  document.getElementById('r-net').textContent   = fmtN(netMo);
+  document.getElementById('r-ann-gross').textContent   = fmtN(grossAnn);
+  document.getElementById('r-deductions').textContent  = '− ' + fmtN(totalDed);
+  document.getElementById('r-assessable').textContent  = fmtN(assessable);
+  document.getElementById('r-ann-tax').textContent     = fmtN(annTax);
+  document.getElementById('r-eff-rate').textContent    = fmtPct(effRate);
+
+  let slabHtml = '';
+  for(const b of breakdown){
+    const rateStr = b.waived ? '0% <span class="badge badge-active">SST waived</span>' : (b.nomRate*100) + '%';
+    slabHtml += `<tr>
+      <td>${b.label}</td>
+      <td class="amt">${fmtN(b.chunk)}</td>
+      <td class="rate">${rateStr}</td>
+      <td class="amt">${fmtN(b.tax)}</td>
+    </tr>`;
+  }
+  document.getElementById('slabRows').innerHTML = slabHtml;
+}
+
+// ── SAVE MONTH ─────────────────────────────
+function saveMonth(){
+  if(!lastTax){ alert('Calculate your salary first.'); return; }
+  const months = ['Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra','Baisakh','Jestha','Ashadh'];
+  const used   = history.map(h => h.month);
+  const next   = months.find(m => !used.includes(m)) || months[history.length % 12];
+  const mo = next;
+  const totalExp = expenses.filter(e => e.month === mo).reduce((s,e) => s+e.amt, 0);
+  history.push({
+    month:   mo,
+    gross:   Math.round(lastTax.grossMo),
+    tax:     Math.round(lastTax.moTax),
+    net:     Math.round(lastTax.netMo),
+    expenses:Math.round(totalExp),
+    surplus: Math.round(lastTax.netMo - totalExp)
+  });
+  save();
+  alert('✅ ' + mo + ' saved to history!');
+}
+
+// ── EXPENSES ───────────────────────────────
+function addExpense(){
+  const desc  = document.getElementById('expDesc').value.trim();
+  const amt   = parseFloat(document.getElementById('expAmt').value) || 0;
+  const month = document.getElementById('expMonth').value;
+  const cat   = document.getElementById('expCat').value;
+  if(!desc || !amt){ alert('Please enter a description and amount.'); return; }
+  expenses.push({ id: Date.now(), desc, amt, month, cat });
+  save();
+  document.getElementById('expDesc').value = '';
+  document.getElementById('expAmt').value  = '';
+  renderExpenses();
+}
+
+function deleteExpense(id){
+  expenses = expenses.filter(e => e.id !== id);
+  save(); renderExpenses();
+}
+
+function filterMonth(v){ filter = v; renderExpenses(); }
+
+function renderExpenses(){
+  const data = filter === 'all' ? expenses : expenses.filter(e => e.month === filter);
+  const list = document.getElementById('expList');
+
+  if(!data.length){
+    list.innerHTML = '<div class="empty"><div class="empty-icon">🧾</div>No expenses' + (filter!=='all'?' for '+filter:'') + '.</div>';
+    document.getElementById('expCatSummary').innerHTML = '';
+    return;
+  }
+
+  const total = data.reduce((s,e) => s+e.amt, 0);
+  list.innerHTML = data.map(e => `
+    <div class="exp-row">
+      <span class="badge badge-${e.cat}">${e.cat}</span>
+      <span class="exp-desc">${e.desc}</span>
+      <span class="exp-month">${e.month}</span>
+      <span class="exp-amt">${fmtN(e.amt)}</span>
+      <button class="btn btn-ghost btn-sm" onclick="deleteExpense(${e.id})" title="Delete">🗑</button>
+    </div>`).join('') +
+    `<div style="display:flex;justify-content:flex-end;padding:10px 0 0;font-size:13px;font-weight:600">
+       Total: ${fmtN(total)}
+     </div>`;
+
+  // Category summary
+  const cats = {needs:0,wants:0,savings:0,invest:0,other:0};
+  data.forEach(e => { cats[e.cat] = (cats[e.cat]||0) + e.amt; });
+  const labels = {needs:'Needs',wants:'Wants',savings:'Savings',invest:'Investment',other:'Other'};
+  document.getElementById('expCatSummary').innerHTML = '<hr>' +
+    '<div class="g4" style="margin-top:.75rem">' +
+    Object.entries(cats).filter(([,v])=>v>0).map(([k,v])=>`
+      <div class="metric">
+        <div class="metric-label">${labels[k]}</div>
+        <div class="metric-value" style="font-size:16px">${fmtN(v)}</div>
+        <div class="metric-sub">${total>0?fmtPct(v/total*100):''}</div>
+      </div>`).join('') + '</div>';
+}
+
+// ── DASHBOARD ──────────────────────────────
+function renderDashboard(){
+  const income  = lastTax ? lastTax.netMo : 0;
+  const data    = filter === 'all' ? expenses : expenses.filter(e => e.month === filter);
+  const totalExp= data.reduce((s,e) => s+e.amt, 0);
+  const surplus = income - totalExp;
+
+  document.getElementById('d-income').textContent   = income ? fmtN(income) : '₨ —';
+  document.getElementById('d-expenses').textContent = totalExp ? fmtN(totalExp) : '₨ —';
+  document.getElementById('d-period').textContent   = filter === 'all' ? 'All months' : filter;
+  document.getElementById('d-surplus').textContent  = (income||totalExp) ? fmtN(surplus) : '₨ —';
+
+  const surpCard = document.getElementById('d-surplus-card');
+  surpCard.className = 'metric ' + (surplus >= 0 ? 'green' : 'red');
+
+  // Budget bars
+  const cats = {needs:0,wants:0,savings:0,invest:0,other:0};
+  data.forEach(e => { cats[e.cat] = (cats[e.cat]||0) + e.amt; });
+
+  if(income > 0 && totalExp > 0){
+    ['needs','wants','savings','invest'].forEach(c => {
+      const pct = cats[c] / income * 100;
+      document.getElementById('b-'+c).style.width = Math.min(pct,100) + '%';
+      document.getElementById('p-'+c).textContent = fmtPct(pct) + ' of take-home';
+    });
+
+    // Score
+    const savRate = (cats.savings + cats.invest) / income * 100;
+    const needRate= cats.needs / income * 100;
+    let score = 40;
+    if(savRate >= 20)  score += 25; else if(savRate >= 10) score += 12;
+    if(needRate <= 50) score += 20; else if(needRate <= 65) score += 8;
+    if(surplus >= 0)   score += 15;
+    score = Math.min(100, score);
+
+    const circle = document.getElementById('scoreCircle');
+    circle.textContent = score;
+    let cls = 'poor', title = 'Needs attention';
+    if(score >= 75){ cls='good';  title='Good financial health'; }
+    else if(score >= 50){ cls='fair'; title='Fair — room to improve'; }
+    circle.className = 'score-circle ' + cls;
+    document.getElementById('scoreTitle').textContent  = title;
+    document.getElementById('scoreDetail').innerHTML   =
+      `Savings rate: <strong>${fmtPct(savRate)}</strong> (target ≥ 20%)<br>
+       Needs ratio: <strong>${fmtPct(needRate)}</strong> (target ≤ 50%)<br>
+       Surplus: <strong>${fmtN(surplus)}</strong>`;
+
+    // Insights
+    const tips = [];
+    if(savRate < 20) tips.push('💡 Savings rate is below 20%. Contribute to EPF or CIT to save and reduce taxable income simultaneously.');
+    if(needRate > 60) tips.push('⚠️ Needs are over 60% of income — common in Kathmandu due to high rent. Consider reviewing housing costs.');
+    if(lastTax && lastTax.totalDed < 100000) tips.push('📋 You may not be maximising deductions. SSF, EPF, CIT, life and health insurance can reduce your tax significantly.');
+    if(surplus < 0) tips.push('🔴 Expenses exceed your take-home. Review your spending categories this month.');
+    if(!tips.length) tips.push('✅ Finances look well-managed. Keep maintaining your savings and investment habits!');
+    document.getElementById('nepInsights').innerHTML = tips.join('<br><br>');
+  } else {
+    document.getElementById('scoreCircle').textContent = '—';
+    document.getElementById('scoreCircle').className   = 'score-circle';
+    document.getElementById('scoreTitle').textContent  = '—';
+    document.getElementById('scoreDetail').textContent = 'Enter salary and expenses to see your score.';
+    document.getElementById('nepInsights').textContent = 'Add your salary and expenses to get personalised insights.';
+    ['needs','wants','savings','invest'].forEach(c => {
+      document.getElementById('b-'+c).style.width = '0%';
+      document.getElementById('p-'+c).textContent = '–';
+    });
+  }
+}
+
+// ── HISTORY ────────────────────────────────
+function renderHistory(){
+  if(!history.length){
+    document.getElementById('historyContent').innerHTML =
+      '<div class="empty"><div class="empty-icon">📅</div>Save months from the Salary &amp; Tax tab to build your history.</div>';
+    return;
+  }
+  let html = `<div class="tbl-wrap"><table class="tbl">
+    <thead><tr>
+      <th>Month</th><th>Gross</th><th>Tax</th><th>Take-home</th><th>Expenses</th><th>Surplus</th><th></th>
+    </tr></thead><tbody>`;
+  history.forEach((h,i) => {
+    const sc = h.surplus >= 0 ? 'color:var(--green)' : 'color:var(--red)';
+    html += `<tr>
+      <td><strong>${h.month}</strong></td>
+      <td class="amt">${fmtN(h.gross)}</td>
+      <td class="amt" style="color:var(--red)">${fmtN(h.tax)}</td>
+      <td class="amt" style="color:var(--blue)">${fmtN(h.net)}</td>
+      <td class="amt">${fmtN(h.expenses)}</td>
+      <td class="amt" style="${sc}">${fmtN(h.surplus)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="deleteHistoryRow(${i})" title="Delete">🗑</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  document.getElementById('historyContent').innerHTML = html;
+}
+
+function deleteHistoryRow(i){ history.splice(i,1); save(); renderHistory(); }
+function clearHistory(){ if(confirm('Clear all history?')){ history=[]; save(); renderHistory(); } }
+function clearExpenses(){ if(confirm('Clear all expenses?')){ expenses=[]; save(); renderExpenses(); } }
+
+// ── EXPORTS ────────────────────────────────
+function exportCSV(){
+  if(!expenses.length){ alert('No expenses to export.'); return; }
+  const rows = [['Description','Amount (NPR)','Category','Month'],
+    ...expenses.map(e => [e.desc, e.amt, e.cat, e.month])];
+  download(rows.map(r=>r.join(',')).join('\n'), 'pankaj_expenses_2083_84.csv', 'text/csv');
+}
+
+function exportHistoryCSV(){
+  if(!history.length){ alert('No history to export.'); return; }
+  const rows = [['Month','Gross','Tax','Take-home','Expenses','Surplus'],
+    ...history.map(h => [h.month, h.gross, h.tax, h.net, h.expenses, h.surplus])];
+  download(rows.map(r=>r.join(',')).join('\n'), 'pankaj_history_2083_84.csv', 'text/csv');
+}
+
+function download(content, filename, type){
+  const a = document.createElement('a');
+  a.href = 'data:'+type+';charset=utf-8,' + encodeURIComponent(content);
+  a.download = filename;
+  a.click();
+}
+
+// ── INIT ───────────────────────────────────
+renderExpenses();
+</script>
+</body>
+</html>
